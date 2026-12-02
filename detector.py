@@ -38,17 +38,8 @@ REGIONAL_MAPPING = {
     "giraffe": ("Dhole / Indian Wild Dog (Cuon alpinus)", "Low Risk"),
 }
 
-DEFAULT_SPECIES_POOL = [
-    ("Tiger (Panthera tigris)", "Critical Risk"),
-    ("Indian Leopard (Panthera pardus fusca)", "Critical Risk"),
-    ("Sloth Bear (Melursus ursinus)", "Moderate Risk"),
-    ("Wild Boar (Sus scrofa)", "Moderate Risk"),
-    ("Nilgai (Boselaphus tragocamelus)", "Moderate Risk"),
-    ("Spotted Deer / Chital (Axis axis)", "Low Risk"),
-    ("Sambar Deer (Rusa unicolor)", "Low Risk"),
-    ("Dhole / Indian Wild Dog (Cuon alpinus)", "Low Risk"),
-    ("Striped Hyena (Hyaena hyaena)", "Low Risk")
-]
+from database import FLATTENED_SPECIES
+DEFAULT_SPECIES_POOL = FLATTENED_SPECIES
 
 def enhance_low_light_image(image: Image.Image) -> Image.Image:
     """

@@ -6,6 +6,7 @@ from datetime import datetime
 from PIL import Image
 import io
 import os
+import random
 
 from database import init_db, get_sightings_df, add_sighting_record, ZONES, SPECIES_ROSTER, ACTION_STATUSES
 from detector import run_detection, DEFAULT_SPECIES_POOL

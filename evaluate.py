@@ -11,17 +11,8 @@ import pandas as pd
 from datetime import datetime
 
 # Define Ground Truth Benchmark Categories
-BENCHMARK_CLASSES = [
-    ("Tiger (Panthera tigris)", "Critical Risk"),
-    ("Indian Leopard (Panthera pardus fusca)", "Critical Risk"),
-    ("Sloth Bear (Melursus ursinus)", "Moderate Risk"),
-    ("Wild Boar (Sus scrofa)", "Moderate Risk"),
-    ("Nilgai (Boselaphus tragocamelus)", "Moderate Risk"),
-    ("Spotted Deer / Chital (Axis axis)", "Low Risk"),
-    ("Sambar Deer (Rusa unicolor)", "Low Risk"),
-    ("Dhole / Indian Wild Dog (Cuon alpinus)", "Low Risk"),
-    ("Striped Hyena (Hyaena hyaena)", "Low Risk")
-]
+from database import FLATTENED_SPECIES
+BENCHMARK_CLASSES = FLATTENED_SPECIES
 
 def generate_synthetic_ground_truth(num_samples=200, seed=42):
     """Generates a realistic ground truth vs prediction benchmark dataset for evaluation."""
