@@ -50,14 +50,41 @@ DEFAULT_SPECIES_POOL = [
     ("Striped Hyena (Hyaena hyaena)", "Low Risk")
 ]
 
+def enhance_low_light_image(image: Image.Image) -> Image.Image:
+    """
+    Applies Contrast Limited Adaptive Histogram Equalization (CLAHE) 
+    to improve feature visibility on nocturnal / IR monochrome camera-trap images.
+    """
+    try:
+        img_np = np.array(image)
+        if len(img_np.shape) == 3 and img_np.shape[2] == 3:
+            lab = cv2.cvtColor(img_np, cv2.COLOR_RGB2LAB)
+            l, a, b = cv2.split(lab)
+            clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
+            cl = clahe.apply(l)
+            merged = cv2.merge((cl, a, b))
+            enhanced_rgb = cv2.cvtColor(merged, cv2.COLOR_LAB2RGB)
+            return Image.fromarray(enhanced_rgb)
+        elif len(img_np.shape) == 2:
+            clahe = cv2.createCLAHE(clipLimit=2.5, tileGridSize=(8, 8))
+            cl = clahe.apply(img_np)
+            return Image.fromarray(cl)
+    except Exception:
+        pass
+    return image
+
 def run_detection(image: Image.Image, override_species: str = None):
     """
-    Runs YOLOv8 detection on a PIL Image. If objects are found, maps them to regional species.
+    Runs YOLOv8 detection on a PIL Image with nocturnal CLAHE preprocessing. 
+    If objects are found, maps them to regional species.
     If no objects or model unavailable, falls back to a realistic heuristic detection.
     Returns: (annotated_image, detected_species, count, confidence, risk_level)
     """
-    img_width, img_height = image.size
-    draw_img = image.copy()
+    # Preprocess image for nocturnal / IR camera-trap lighting enhancement
+    enhanced_image = enhance_low_light_image(image)
+    
+    img_width, img_height = enhanced_image.size
+    draw_img = enhanced_image.copy()
     draw = ImageDraw.Draw(draw_img)
     
     model = get_yolo_model()
@@ -65,7 +92,7 @@ def run_detection(image: Image.Image, override_species: str = None):
     
     if model is not None:
         try:
-            results = model(image, verbose=False)
+            results = model(enhanced_image, verbose=False)
             for r in results:
                 boxes = r.boxes
                 for box in boxes:
