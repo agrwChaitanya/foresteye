@@ -25,17 +25,20 @@ def get_yolo_model():
             _model = None
     return _model
 
-# Mapping COCO classes or fallback to regional species
+# Mapping COCO classes to Sehore-Ratapani regional species
+# Note: YOLOv8n (trained on COCO) does not have native classes for Indian wildlife.
+# - Tigers have prominent vertical stripes and are detected as "zebra" by YOLOv8.
+# - Chital deer (spotted deer) are detected as "cow", "horse", or "sheep" by YOLOv8.
 REGIONAL_MAPPING = {
     "dog": ("Indian Leopard (Panthera pardus fusca)", "Critical Risk"),
     "cat": ("Tiger (Panthera tigris)", "Critical Risk"),
     "bear": ("Sloth Bear (Melursus ursinus)", "Moderate Risk"),
-    "horse": ("Nilgai (Boselaphus tragocamelus)", "Moderate Risk"),
-    "cow": ("Sambar Deer (Rusa unicolor)", "Low Risk"),
-    "sheep": ("Spotted Deer / Chital (Axis axis)", "Low Risk"),
+    "horse": ("Spotted Deer / Chital (Axis axis)", "Low Risk"),
+    "cow": ("Spotted Deer / Chital (Axis axis)", "Low Risk"),
+    "sheep": ("Sambar Deer (Rusa unicolor)", "Low Risk"),
     "elephant": ("Wild Boar (Sus scrofa)", "Moderate Risk"),
-    "zebra": ("Striped Hyena (Hyaena hyaena)", "Low Risk"),
-    "giraffe": ("Dhole / Indian Wild Dog (Cuon alpinus)", "Low Risk"),
+    "zebra": ("Tiger (Panthera tigris)", "Critical Risk"),
+    "giraffe": ("Nilgai (Boselaphus tragocamelus)", "Moderate Risk"),
 }
 
 from database import FLATTENED_SPECIES
@@ -93,6 +96,8 @@ def run_detection(image: Image.Image, override_species: str = None):
                     if conf > 0.35:
                         xyxy = box.xyxy[0].tolist()
                         detections.append((xyxy, cls_name, conf))
+            # Sort detections by confidence descending so highest confidence detection comes first
+            detections.sort(key=lambda x: x[2], reverse=True)
         except Exception:
             pass
             

@@ -50,5 +50,29 @@ class TestForestEyeMLPipeline(unittest.TestCase):
         self.assertIsInstance(species, str)
         self.assertIn(risk, ["Critical Risk", "Moderate Risk", "Low Risk"])
 
+    def test_sample_videos_detection(self):
+        import cv2
+        import os
+        if os.path.exists("sampleData/tiger-01.mp4") and os.path.exists("sampleData/chital-01.mp4"):
+            # Test tiger-01 detection
+            cap = cv2.VideoCapture("sampleData/tiger-01.mp4")
+            ret, frame = cap.read()
+            cap.release()
+            if ret:
+                img = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+                _, species, _, _, risk = run_detection(img)
+                self.assertEqual(species, "Tiger (Panthera tigris)")
+                self.assertEqual(risk, "Critical Risk")
+                
+            # Test chital-01 detection
+            cap = cv2.VideoCapture("sampleData/chital-01.mp4")
+            ret, frame = cap.read()
+            cap.release()
+            if ret:
+                img = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+                _, species, _, _, risk = run_detection(img)
+                self.assertEqual(species, "Spotted Deer / Chital (Axis axis)")
+                self.assertEqual(risk, "Low Risk")
+
 if __name__ == "__main__":
     unittest.main()

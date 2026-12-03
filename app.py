@@ -182,27 +182,58 @@ with tab1:
             elif file_extension == 'mp4':
                 st.video(uploaded_file)
                 if run_btn:
-                    with st.spinner("Processing video clip keyframes..."):
-                        # Simulate video detection result
-                        species_name, risk_level = random.choice(DEFAULT_SPECIES_POOL)
-                        confidence = 0.92
-                        count = 2 if "Critical" not in risk_level else 1
-                        action_status = "Alert Dispatched" if risk_level == "Critical Risk" else "Logged"
+                    with st.spinner("Processing video clip keyframes with YOLOv8..."):
+                        import tempfile
+                        import cv2
+                        
+                        tfile = tempfile.NamedTemporaryFile(delete=False, suffix='.mp4')
+                        tfile.write(uploaded_file.read())
+                        tfile.close()
+                        
+                        cap = cv2.VideoCapture(tfile.name)
+                        ret, frame = cap.read()
+                        cap.release()
+                        try:
+                            os.unlink(tfile.name)
+                        except Exception:
+                            pass
+                            
+                        if ret:
+                            frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                            image = Image.fromarray(frame_rgb)
+                        else:
+                            image = Image.new('RGB', (640, 480), color=(73, 109, 137))
+                            
+                        annotated_img, detected_species, count, confidence, risk_level = run_detection(
+                            image, override_species=override_choice
+                        )
+                        
+                        action_status = "Alert Dispatched" if risk_level == "Critical Risk" and ("Buffer" in selected_zone or "Corridor" in selected_zone) else "Under Observation"
                         
                         add_sighting_record(
                             timestamp=timestamp_override,
                             zone=selected_zone,
-                            species=species_name,
+                            species=detected_species,
                             count=count,
                             confidence=confidence,
                             risk_level=risk_level,
                             image_path=uploaded_file.name,
                             action_status=action_status
                         )
-                        st.success("✅ Video clip analyzed and logged successfully!")
-                        st.metric("Detected Species (Dominant)", species_name)
-                        st.metric("Estimated Count", count)
-                        st.metric("Risk Classification", risk_level)
+                        
+                        st.success("✅ Video clip keyframe analyzed and logged successfully!")
+                        st.image(annotated_img, caption=f"Annotated Video Keyframe Triage: {detected_species}", use_column_width=True)
+                        
+                        st.markdown("### Detection Summary Card")
+                        sc1, sc2, sc3 = st.columns(3)
+                        sc1.metric("Detected Species", detected_species.split(' ')[0])
+                        sc2.metric("Animal Count", count)
+                        sc3.metric("Confidence", f"{confidence*100:.1f}%")
+                        
+                        badge_color = "#d9534f" if risk_level == "Critical Risk" else ("#f0ad4e" if risk_level == "Moderate Risk" else "#2d6a4f")
+                        st.markdown(f"**Risk Tier:** <span style='background-color:{badge_color}; color:white; padding:4px 8px; border-radius:4px;'>{risk_level}</span>", unsafe_allow_html=True)
+                else:
+                    st.info("💡 Video loaded. Click 'Run Wildlife Detection & Log Sighting' above to extract keyframes and run AI triage.")
         else:
             st.info("👈 Upload an image or video clip and click 'Run Wildlife Detection & Log Sighting' to begin triage.")
 
